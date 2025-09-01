@@ -1,5 +1,125 @@
 import { ProductBatch, ProductWithBatches, ProductFilters, ProductStats } from '../types/product.types'
 
+// Add dealer return functionality to existing utilities
+
+export interface DealerReturnData {
+  id: string
+  returnNumber: string
+  dealerId: string
+  dealerName: string
+  returnDate: string
+  items: DealerReturnItem[]
+  totalValue: number
+  status: 'pending' | 'approved' | 'rejected' | 'completed'
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DealerReturnItem {
+  id: string
+  returnId: string
+  batchId: string
+  productId: string
+  productName: string
+  batchNumber: string
+  quantity: number
+  unit: string
+  purchaseRate: number
+  returnValue: number
+  returnReason: string
+  expiryDate: string
+}
+
+// Create dealer return
+export const createDealerReturn = async (returnData: Omit<DealerReturnData, 'id' | 'returnNumber' | 'createdAt' | 'updatedAt'>): Promise<DealerReturnData> => {
+  const returnId = `DR-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  const returnNumber = `DR-${new Date().getFullYear()}-${Date.now()}`
+  
+  const newReturn: DealerReturnData = {
+    ...returnData,
+    id: returnId,
+    returnNumber,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }
+
+  try {
+    // Store in IndexedDB
+    const { addDealerReturn } = await import('./dealerReturnStorage')
+    await addDealerReturn(newReturn)
+    
+    // Update product batches (reduce stock)
+    const { updateBatchStock } = await import('./productStorage')
+    for (const item of returnData.items) {
+      await updateBatchStock(item.batchId, item.quantity, 'subtract')
+    }
+    
+    return newReturn
+  } catch (error) {
+    console.error('Error creating dealer return:', error)
+    throw error
+  }
+}
+
+// Get all dealer returns
+export const getAllDealerReturns = async (): Promise<DealerReturnData[]> => {
+  try {
+    const { getAllDealerReturns } = await import('./dealerReturnStorage')
+    return await getAllDealerReturns()
+  } catch (error) {
+    console.error('Error getting dealer returns:', error)
+    return []
+  }
+}
+
+// Update dealer return status
+export const updateDealerReturnStatus = async (returnId: string, status: DealerReturnData['status']): Promise<void> => {
+  try {
+    const { updateDealerReturn } = await import('./dealerReturnStorage')
+    await updateDealerReturn(returnId, { status, updatedAt: new Date().toISOString() })
+  } catch (error) {
+    console.error('Error updating dealer return status:', error)
+    throw error
+  }
+}
+
+// Calculate return value
+export const calculateReturnValue = (items: DealerReturnItem[]): number => {
+  return items.reduce((sum, item) => sum + item.returnValue, 0)
+}
+
+// Validate return data
+export const validateReturnData = (returnData: any): { isValid: boolean; errors: string[] } => {
+  const errors: string[] = []
+
+  if (!returnData.dealerId?.trim()) {
+    errors.push('Dealer is required')
+  }
+
+  if (!returnData.returnDate?.trim()) {
+    errors.push('Return date is required')
+  }
+
+  if (!Array.isArray(returnData.items) || returnData.items.length === 0) {
+    errors.push('At least one item must be selected for return')
+  }
+
+  returnData.items?.forEach((item: any, index: number) => {
+    if (!item.batchId?.trim()) {
+      errors.push(`Item ${index + 1}: Batch is required`)
+    }
+    if (!item.quantity || item.quantity <= 0) {
+      errors.push(`Item ${index + 1}: Valid quantity is required`)
+    }
+    if (!item.returnReason?.trim()) {
+      errors.push(`Item ${index + 1}: Return reason is required`)
+    }
+  })
+
+  return { isValid: errors.length === 0, errors }
+}
+
 // Formatting utilities
 export const formatCurrency = (amount: number): string => {
   return new Intl.NumberFormat('en-IN', {

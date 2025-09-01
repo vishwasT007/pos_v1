@@ -9,7 +9,7 @@ import {
   getExpiryAlertColor,
   getExpiryAlertText
 } from '../utils/productHelpers'
-import { Package, Clock, Archive, Edit, Trash2, Plus } from 'lucide-react'
+import { Package, Clock, Archive, Edit, Trash2, Plus, RotateCcw } from 'lucide-react'
 
 interface ProductCardProps {
   product: ProductWithBatches
@@ -17,6 +17,7 @@ interface ProductCardProps {
   onDelete: (productId: string) => void
   onAddBatch: (productId: string) => void
   onEditBatch: (batchId: string) => void
+  onReturnToDealer?: (batchId: string, productId: string) => void
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -24,11 +25,18 @@ const ProductCard: React.FC<ProductCardProps> = ({
   onEdit,
   onDelete,
   onAddBatch,
-  onEditBatch
+  onEditBatch,
+  onReturnToDealer
 }) => {
   const stockStatus = getStockStatus(product)
   const stockStatusColor = getStockStatusColor(stockStatus)
   const stockStatusText = getStockStatusText(stockStatus)
+
+  // Check if any batches are expired
+  const hasExpiredBatches = product.batches.some(batch => {
+    if (!batch.expiryDate) return false
+    return new Date(batch.expiryDate) < new Date()
+  })
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow">
@@ -103,6 +111,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
               const expiryStatus = batch.expiryDate ? getExpiryStatus(batch.expiryDate) : 'good'
               const expiryColor = getExpiryAlertColor(expiryStatus)
               const expiryText = getExpiryAlertText(expiryStatus)
+              const isExpired = batch.expiryDate && new Date(batch.expiryDate) < new Date()
+              
               return (
                 <div key={batch.id} className="bg-white border border-gray-200 rounded p-2">
                   <div className="flex items-center justify-between text-xs">
@@ -125,7 +135,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
                       Expires: {new Date(batch.expiryDate).toLocaleDateString()}
                     </div>
                   )}
-                  <div className="flex justify-end mt-2">
+                  <div className="flex justify-end gap-1 mt-2">
+                    {isExpired && onReturnToDealer && (
+                      <button
+                        className="text-xs text-red-700 bg-red-100 hover:bg-red-200 rounded px-2 py-1 flex items-center gap-1"
+                        onClick={() => onReturnToDealer(batch.id, product.id)}
+                        title="Return expired batch to dealer"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Return
+                      </button>
+                    )}
                     <button
                       className="text-xs text-yellow-700 bg-yellow-100 hover:bg-yellow-200 rounded px-2 py-1"
                       onClick={() => onEditBatch(batch.id)}
@@ -179,6 +199,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <Plus className="h-4 w-4" />
           Add Batch
         </button>
+        {hasExpiredBatches && onReturnToDealer && (
+          <button
+            onClick={() => onReturnToDealer('multiple', product.id)}
+            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-red-700 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
+            title="Return all expired batches to dealer"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Return Expired
+          </button>
+        )}
         <button
           onClick={() => onEdit(product)}
           className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-yellow-700 bg-yellow-100 hover:bg-yellow-200 rounded-lg transition-colors"

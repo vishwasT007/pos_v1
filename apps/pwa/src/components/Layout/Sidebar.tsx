@@ -10,6 +10,7 @@ const Sidebar: React.FC = () => {
     { path: '/customers', label: 'Customers', icon: '👥' },
     { path: '/dealers', label: 'Dealers', icon: '🏢' },
     { path: '/purchases', label: 'Purchases', icon: '🛒' },
+    { path: '/dealer-returns', label: 'Dealer Returns', icon: '🔄' },
     { path: '/daybook', label: 'Day Book', icon: '📋' },
     { path: '/reports', label: 'Reports', icon: '📈' },
     { path: '/settings', label: 'Settings', icon: '⚙️' }

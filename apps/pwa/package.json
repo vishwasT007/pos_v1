@@ -6,9 +6,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:prod": "tsc && vite build --mode production",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint src --ext ts,tsx --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,md}\"",
+    "analyze": "vite build --mode production && npx vite-bundle-analyzer dist",
+    "security-check": "npm audit && npx snyk test",
+    "prebuild": "npm run type-check && npm run lint",
+    "postbuild": "npm run security-check"
   },
   "dependencies": {
     "react": "^18.2.0",

@@ -11,8 +11,10 @@ import {
   ViewToggle,
   BatchForm
 } from './components'
+import DealerReturnModal from './components/DealerReturnModal'
 import Modal from '../../components/Modal/Modal'
 import { ProductWithBatches } from './types/product.types'
+import { createDealerReturn } from './utils/productHelpers'
 
 const Products: React.FC = () => {
   const {
@@ -28,6 +30,7 @@ const Products: React.FC = () => {
     formData,
     stats,
     errorMessages,
+    isLoading,
 
     // Actions
     deleteProduct,
@@ -59,6 +62,11 @@ const Products: React.FC = () => {
   // View product state (for list view Eye button)
   const [isViewModalOpen, setIsViewModalOpen] = useState(false)
   const [productToView, setProductToView] = useState<ProductWithBatches | null>(null)
+
+  // Dealer return state
+  const [isDealerReturnModalOpen, setIsDealerReturnModalOpen] = useState(false)
+  const [selectedBatchForReturn, setSelectedBatchForReturn] = useState<string | null>(null)
+  const [selectedProductForReturn, setSelectedProductForReturn] = useState<string | null>(null)
 
   const handleDelete = (productId: string) => {
     setProductToDelete(productId)
@@ -135,6 +143,38 @@ const Products: React.FC = () => {
     setProductToView(null)
   }
 
+  // Dealer return handlers
+  const handleReturnToDealer = (batchId: string, productId: string) => {
+    setSelectedBatchForReturn(batchId)
+    setSelectedProductForReturn(productId)
+    setIsDealerReturnModalOpen(true)
+  }
+
+  const handleDealerReturnSubmit = async (returnData: any) => {
+    try {
+      const createdReturn = await createDealerReturn({
+        ...returnData,
+        totalValue: returnData.items.reduce((sum: number, item: any) => sum + (item.quantity * item.purchaseRate), 0),
+        status: 'pending'
+      })
+      
+      // Show success message
+      alert(`Dealer return created successfully!\nReturn Number: ${createdReturn.returnNumber}\nTotal Value: ₹${createdReturn.totalValue.toFixed(2)}`)
+      
+      // Refresh products to reflect stock changes
+      window.location.reload()
+    } catch (error) {
+      console.error('Error creating dealer return:', error)
+      throw error // Re-throw to let the modal handle the error
+    }
+  }
+
+  const closeDealerReturnModal = () => {
+    setIsDealerReturnModalOpen(false)
+    setSelectedBatchForReturn(null)
+    setSelectedProductForReturn(null)
+  }
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -145,12 +185,38 @@ const Products: React.FC = () => {
         </div>
         <button
           onClick={openAddModal}
-          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+          disabled={isLoading}
+          className={`px-4 py-2 rounded-lg transition-colors flex items-center gap-2 ${
+            isLoading 
+              ? 'bg-gray-400 cursor-not-allowed' 
+              : 'bg-green-600 text-white hover:bg-green-700'
+          }`}
         >
           <Plus className="h-4 w-4" />
           Add Product
         </button>
       </div>
+
+      {/* Error Messages */}
+      {errorMessages.length > 0 && (
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+          {errorMessages.map((error, index) => (
+            <div key={index} className="text-red-700 text-sm">
+              {error}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Loading State */}
+      {isLoading && (
+        <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+            <span className="text-blue-700 text-sm">Loading...</span>
+          </div>
+        </div>
+      )}
 
       {/* Statistics */}
       <ProductStats stats={stats} />
@@ -190,6 +256,7 @@ const Products: React.FC = () => {
               onDelete={handleDelete}
               onAddBatch={handleOpenBatchModal}
               onEditBatch={handleEditBatch}
+              onReturnToDealer={handleReturnToDealer}
             />
           ))}
         </div>
@@ -224,6 +291,7 @@ const Products: React.FC = () => {
             onDelete={handleDelete}
             onAddBatch={handleOpenBatchModal}
             onEditBatch={handleEditBatch}
+            onReturnToDealer={handleReturnToDealer}
           />
         )}
       </Modal>
@@ -378,8 +446,16 @@ const Products: React.FC = () => {
             <button
               type="button"
               onClick={submitForm}
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+              disabled={isLoading}
+              className={`px-6 py-2 rounded-lg transition-colors flex items-center gap-2 ${
+                isLoading 
+                  ? 'bg-gray-400 cursor-not-allowed' 
+                  : 'bg-green-600 text-white hover:bg-green-700'
+              }`}
             >
+              {isLoading && (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              )}
               {isEditModalOpen ? 'Update Product' : 'Add Product'}
             </button>
           </div>
@@ -419,7 +495,15 @@ const Products: React.FC = () => {
         )}
       </Modal>
 
-      {/* Delete Confirmation Modal */}
+      {/* Dealer Return Modal */}
+      <DealerReturnModal
+        isOpen={isDealerReturnModalOpen}
+        onClose={closeDealerReturnModal}
+        onSubmit={handleDealerReturnSubmit}
+        products={products}
+        selectedBatchId={selectedBatchForReturn || undefined}
+        selectedProductId={selectedProductForReturn || undefined}
+      />
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
@@ -439,8 +523,16 @@ const Products: React.FC = () => {
             </button>
             <button
               onClick={confirmDelete}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              disabled={isLoading}
+              className={`px-4 py-2 rounded-lg transition-colors flex items-center gap-2 ${
+                isLoading 
+                  ? 'bg-gray-400 cursor-not-allowed' 
+                  : 'bg-red-600 text-white hover:bg-red-700'
+              }`}
             >
+              {isLoading && (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              )}
               Delete Product
             </button>
           </div>

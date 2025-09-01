@@ -13,6 +13,7 @@ import Settings from './pages/Settings/Settings'
 import CustomerLedger from './pages/Customers/pages/CustomerLedger'
 import DealerLedger from './pages/Dealers/pages/DealerLedger'
 import DayBook from './pages/DayBook/DayBook'
+import DealerReturns from './pages/DealerReturns/DealerReturns'
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
               <Route path="purchases" element={<Purchases />} />
               <Route path="reports" element={<Reports />} />
               <Route path="daybook" element={<DayBook />} />
+              <Route path="dealer-returns" element={<DealerReturns />} />
               <Route path="settings" element={<Settings />} />
             </Route>
           </Routes>

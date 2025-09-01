@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { 
   Product, 
   ProductBatch, 
@@ -22,11 +22,35 @@ import {
   validateProductData
 } from '../utils/productHelpers'
 
+// Simple error handling
+const handleError = (error: any, context: string) => {
+  console.error(`Error in ${context}:`, error)
+  return `Failed to ${context}. Please try again.`
+}
+
+// Simple performance monitoring
+const withPerformanceMonitoring = async <T>(
+  operation: () => Promise<T>, 
+  operationName: string
+): Promise<T> => {
+  const startTime = performance.now()
+  try {
+    const result = await operation()
+    const endTime = performance.now()
+    console.log(`${operationName} took ${endTime - startTime}ms`)
+    return result
+  } catch (error) {
+    console.error(`Error in ${operationName}:`, error)
+    throw error
+  }
+}
+
 export const useProducts = () => {
   // State
   const [products, setProducts] = useState<Product[]>([])
   const [productBatches, setProductBatches] = useState<ProductBatch[]>([])
   const [errorMessages, setErrorMessages] = useState<string[]>([])
+  const [isLoading, setIsLoading] = useState(false)
   const [filters, setFilters] = useState<ProductFilters>({
     search: '',
     sortBy: 'name',
@@ -55,9 +79,33 @@ export const useProducts = () => {
     reorderLevel: 10
   })
 
+  // Performance monitoring refs
+  const lastOperationTime = useRef<number>(0)
+  const operationCount = useRef<number>(0)
+
+  // Form management
+  const resetForm = useCallback(() => {
+    setFormData({
+      name: '',
+      hsnCode: '',
+      gstRate: 5,
+      unit: 'kg',
+      category: 'Fertilizers',
+      brand: '',
+      description: '',
+      reorderLevel: 10
+    })
+  }, [])
+
+  const updateFormData = useCallback((field: keyof ProductFormData, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }, [])
+
   // Computed values
   const productsWithBatches = useMemo(() => {
-    // Recreate products with batches from current state
     return products.map(product => {
       const batches = productBatches.filter(batch => batch.productId === product.id)
       const totalStock = batches.reduce((sum, batch) => sum + batch.stockQuantity, 0)
@@ -101,70 +149,191 @@ export const useProducts = () => {
     return calculateProductStats(productsWithBatches)
   }, [productsWithBatches])
 
-  // Actions
+  // Enhanced addProduct with better error handling and validation
   const addProduct = useCallback(async (newProduct: Product) => {
+    setIsLoading(true)
+    setErrorMessages([])
+    
     try {
-      const { addProduct } = await import('../utils/productStorage')
-      await addProduct(newProduct)
+      // Validate product data
+      const validation = validateProductData(newProduct)
+      if (!validation.isValid) {
+        setErrorMessages(validation.errors)
+        return
+      }
+
+      // Check for duplicate product name
+      const existingProduct = products.find(p => 
+        p.name.toLowerCase() === newProduct.name.toLowerCase()
+      )
+      if (existingProduct) {
+        setErrorMessages(['A product with this name already exists'])
+        return
+      }
+
+      // Store in IndexedDB
+      const { addProduct: addProductToStorage } = await import('../utils/productStorage')
+      await withPerformanceMonitoring(
+        () => addProductToStorage(newProduct),
+        'addProduct'
+      )
+      
+      // Update state
       setProducts(prev => [newProduct, ...prev])
       setIsAddModalOpen(false)
       resetForm()
+      
+      // Log success
+      console.log('Product added successfully:', newProduct.name)
+      
     } catch (err) {
-      setErrorMessages(["Failed to add product. Please try again."])
+      const errorMessage = handleError(err, 'add product')
+      setErrorMessages([errorMessage])
+    } finally {
+      setIsLoading(false)
     }
-  }, [])
+  }, [products, resetForm])
 
-  const updateProduct = useCallback((updatedProduct: Product) => {
-    setProducts(prev => prev.map(prod => 
-      prod.id === updatedProduct.id ? updatedProduct : prod
-    ))
-    setIsEditModalOpen(false)
-    setSelectedProduct(null)
-    resetForm()
-  }, [])
+  const updateProduct = useCallback(async (updatedProduct: Product) => {
+    setIsLoading(true)
+    setErrorMessages([])
+    
+    try {
+      // Validate product data
+      const validation = validateProductData(updatedProduct)
+      if (!validation.isValid) {
+        setErrorMessages(validation.errors)
+        return
+      }
+
+      // Check for duplicate product name (excluding current product)
+      const existingProduct = products.find(p => 
+        p.id !== updatedProduct.id && 
+        p.name.toLowerCase() === updatedProduct.name.toLowerCase()
+      )
+      if (existingProduct) {
+        setErrorMessages(['A product with this name already exists'])
+        return
+      }
+
+      // Update in IndexedDB
+      const { addProduct: updateProductInStorage } = await import('../utils/productStorage')
+      await withPerformanceMonitoring(
+        () => updateProductInStorage(updatedProduct),
+        'updateProduct'
+      )
+      
+      // Update state
+      setProducts(prev => prev.map(prod => 
+        prod.id === updatedProduct.id ? updatedProduct : prod
+      ))
+      setIsEditModalOpen(false)
+      setSelectedProduct(null)
+      resetForm()
+      
+      console.log('Product updated successfully:', updatedProduct.name)
+      
+    } catch (err) {
+      const errorMessage = handleError(err, 'update product')
+      setErrorMessages([errorMessage])
+    } finally {
+      setIsLoading(false)
+    }
+  }, [products, resetForm])
 
   const deleteProduct = useCallback(async (productId: string) => {
+    setIsLoading(true)
+    setErrorMessages([])
+    
     try {
-      const { deleteProduct } = await import('../utils/productStorage')
-      await deleteProduct(productId)
+      const { deleteProduct: deleteProductFromStorage } = await import('../utils/productStorage')
+      await withPerformanceMonitoring(
+        () => deleteProductFromStorage(productId),
+        'deleteProduct'
+      )
+      
       setProducts(prev => prev.filter(prod => prod.id !== productId))
       setProductBatches(prev => prev.filter(batch => batch.productId !== productId))
+      
+      console.log('Product deleted successfully')
+      
     } catch (err) {
-      setErrorMessages(["Failed to delete product. Please try again."])
+      const errorMessage = handleError(err, 'delete product')
+      setErrorMessages([errorMessage])
+    } finally {
+      setIsLoading(false)
     }
   }, [])
 
   const addBatch = useCallback(async (batchData: BatchFormData) => {
-    const newBatch: ProductBatch = {
-      id: generateBatchId(),
-      ...batchData,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
+    setIsLoading(true)
+    setErrorMessages([])
+    
     try {
-      const { addBatch } = await import('../utils/productStorage')
-      await addBatch(newBatch)
+      const newBatch: ProductBatch = {
+        id: generateBatchId(),
+        ...batchData,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }
+      
+      const { addBatch: addBatchToStorage } = await import('../utils/productStorage')
+      await withPerformanceMonitoring(
+        () => addBatchToStorage(newBatch),
+        'addBatch'
+      )
+      
       setProductBatches(prev => [newBatch, ...prev])
       setIsBatchModalOpen(false)
       setSelectedProductForBatch(null)
+      
+      console.log('Batch added successfully:', newBatch.batchNumber)
+      
     } catch (err) {
-      setErrorMessages(["Failed to add batch. Please try again."])
+      const errorMessage = handleError(err, 'add batch')
+      setErrorMessages([errorMessage])
+    } finally {
+      setIsLoading(false)
     }
   }, [])
+
   // Load products/batches from IndexedDB on mount
   useEffect(() => {
-    (async () => {
+    const loadData = async () => {
+      setIsLoading(true)
       try {
-        const { getAllProducts, getAllBatches } = await import('../utils/productStorage')
-        const loadedProducts = await getAllProducts()
-        const loadedBatches = await getAllBatches()
+        const { getAllProducts, getAllBatches, checkDatabaseHealth } = await import('../utils/productStorage')
+        
+        // Check database health first
+        const health = await checkDatabaseHealth()
+        if (!health.isHealthy) {
+          console.warn('Database health check failed:', health.error)
+          // Continue with fallback data
+        }
+        
+        const [loadedProducts, loadedBatches] = await Promise.all([
+          withPerformanceMonitoring(() => getAllProducts(), 'loadProducts'),
+          withPerformanceMonitoring(() => getAllBatches(), 'loadBatches')
+        ])
+        
         setProducts(loadedProducts.length ? loadedProducts : sampleProducts)
         setProductBatches(loadedBatches.length ? loadedBatches : sampleProductBatches)
+        
+        console.log('Data loaded successfully')
+        
       } catch (err) {
-        setErrorMessages(["Failed to load products from storage."])
+        const errorMessage = handleError(err, 'load products from storage')
+        setErrorMessages([errorMessage])
+        // Fallback to sample data
+        setProducts(sampleProducts)
+        setProductBatches(sampleProductBatches)
+      } finally {
+        setIsLoading(false)
       }
-    })()
+    }
+    
+    loadData()
   }, [])
 
   const updateBatch = useCallback((updatedBatch: ProductBatch) => {
@@ -229,12 +398,12 @@ export const useProducts = () => {
   const openAddModal = useCallback(() => {
     setIsAddModalOpen(true)
     resetForm()
-  }, [resetFilters])
+  }, [])
 
   const closeAddModal = useCallback(() => {
     setIsAddModalOpen(false)
     resetForm()
-  }, [resetFilters])
+  }, [])
 
   const openEditModal = useCallback((product: Product) => {
     setSelectedProduct(product)
@@ -255,7 +424,7 @@ export const useProducts = () => {
     setIsEditModalOpen(false)
     setSelectedProduct(null)
     resetForm()
-  }, [resetFilters])
+  }, [])
 
   const openBatchModal = useCallback((product: ProductWithBatches) => {
     setSelectedProductForBatch(product)
@@ -267,35 +436,15 @@ export const useProducts = () => {
     setSelectedProductForBatch(null)
   }, [])
 
-  // Form management
-  const resetForm = useCallback(() => {
-    setFormData({
-      name: '',
-      hsnCode: '',
-      gstRate: 5,
-      unit: 'kg',
-      category: 'Fertilizers',
-      brand: '',
-      description: '',
-      reorderLevel: 10
-    })
-  }, [])
-
-  const updateFormData = useCallback((field: keyof ProductFormData, value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }))
-  }, [])
-
   const submitForm = useCallback(() => {
+    setErrorMessages([])
+    
     const validation = validateProductData(formData)
     if (!validation.isValid) {
       setErrorMessages(validation.errors)
       return false
     }
 
-    setErrorMessages([])
     if (isEditModalOpen && selectedProduct) {
       // Update existing product
       const updatedProduct: Product = {
@@ -367,6 +516,7 @@ export const useProducts = () => {
     formData,
     stats,
     errorMessages,
+    isLoading,
 
     // Actions
     addProduct,
