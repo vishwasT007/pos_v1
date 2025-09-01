@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline - Krushi Kendra</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .offline-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      padding: 40px;
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .offline-icon {
+      width: 120px;
+      height: 120px;
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 30px;
+      font-size: 60px;
+      color: white;
+    }
+
+    .offline-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #2c3e50;
+      margin-bottom: 15px;
+    }
+
+    .offline-subtitle {
+      font-size: 16px;
+      color: #7f8c8d;
+      margin-bottom: 30px;
+      line-height: 1.6;
+    }
+
+    .offline-features {
+      background: #f8f9fa;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 30px;
+      text-align: left;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+      font-size: 14px;
+      color: #34495e;
+    }
+
+    .feature-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .feature-icon {
+      width: 20px;
+      height: 20px;
+      background: #27ae60;
+      border-radius: 50%;
+      display: flex;
+          align-items: center;
+      justify-content: center;
+      margin-right: 12px;
+      font-size: 12px;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .retry-button {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-right: 15px;
+    }
+
+    .retry-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(22, 163, 74, 0.3);
+    }
+
+    .offline-mode-button {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .offline-mode-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .connection-status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .status-offline {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    .status-online {
+      background: #f0fdf4;
+      color: #16a34a;
+      border: 1px solid #bbf7d0;
+    }
+
+    .status-checking {
+      background: #fefce8;
+      color: #ca8a04;
+      border: 1px solid #fef08a;
+    }
+
+    @media (max-width: 480px) {
+      .offline-container {
+        padding: 30px 20px;
+      }
+
+      .offline-icon {
+        width: 100px;
+        height: 100px;
+        font-size: 50px;
+      }
+
+      .offline-title {
+        font-size: 24px;
+      }
+
+      .retry-button,
+      .offline-mode-button {
+        width: 100%;
+        margin-right: 0;
+        margin-bottom: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-container">
+    <div class="offline-icon">📶</div>
+    
+    <h1 class="offline-title">You're Offline</h1>
+    <p class="offline-subtitle">
+      Don't worry! Krushi Kendra works offline too. You can continue using the app with limited functionality.
+    </p>
+
+    <div class="offline-features">
+      <div class="feature-item">
+        <div class="feature-icon">✓</div>
+        <span>View cached products and customer data</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">✓</div>
+        <span>Create sales invoices (will sync when online)</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">✓</div>
+        <span>Access your business dashboard</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">✓</div>
+        <span>Generate reports from cached data</span>
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button class="retry-button" onclick="retryConnection()">
+        🔄 Retry Connection
+      </button>
+      <button class="offline-mode-button" onclick="continueOffline()">
+        🚀 Continue Offline
+      </button>
+    </div>
+
+    <div id="connectionStatus" class="connection-status status-offline">
+      🔴 No internet connection detected
+    </div>
+  </div>
+
+  <script>
+    let connectionCheckInterval;
+
+    // Check connection status
+    function checkConnection() {
+      const statusElement = document.getElementById('connectionStatus');
+      
+      if (navigator.onLine) {
+        statusElement.className = 'connection-status status-online';
+        statusElement.innerHTML = '🟢 Internet connection restored!';
+        
+        // Auto-redirect after a short delay
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      } else {
+        statusElement.className = 'connection-status status-offline';
+        statusElement.innerHTML = '🔴 No internet connection detected';
+      }
+    }
+
+    // Retry connection
+    function retryConnection() {
+      const statusElement = document.getElementById('connectionStatus');
+      statusElement.className = 'connection-status status-checking';
+      statusElement.innerHTML = '🟡 Checking connection...';
+      
+      // Simulate connection check
+      setTimeout(() => {
+        checkConnection();
+      }, 1000);
+    }
+
+    // Continue in offline mode
+    function continueOffline() {
+      // Try to navigate to the main app
+      window.location.href = '/';
+    }
+
+    // Listen for online/offline events
+    window.addEventListener('online', () => {
+      checkConnection();
+    });
+
+    window.addEventListener('offline', () => {
+      checkConnection();
+    });
+
+    // Check connection status periodically
+    connectionCheckInterval = setInterval(checkConnection, 5000);
+
+    // Initial connection check
+    checkConnection();
+
+    // Clean up interval when page unloads
+    window.addEventListener('beforeunload', () => {
+      if (connectionCheckInterval) {
+        clearInterval(connectionCheckInterval);
+      }
+    });
+
+    // Service Worker registration
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((registration) => {
+          console.log('Service Worker registered:', registration);
+        })
+        .catch((error) => {
+          console.log('Service Worker registration failed:', error);
+        });
+    }
+  </script>
+</body>
+</html>

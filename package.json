@@ -1,0 +1,38 @@
+{
+  "name": "krushi-kendra-app",
+  "version": "1.0.0",
+  "description": "Production-ready, offline-first Krushi Kendra Management Software",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean",
+    "type-check": "turbo run type-check",
+    "desktop": "turbo run dev --filter=desktop",
+    "pwa": "turbo run dev --filter=pwa",
+    "server": "turbo run dev --filter=server"
+  },
+  "devDependencies": {
+    "turbo": "^1.10.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "prettier": "^3.0.0",
+    "eslint": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "krushi-kendra",
+    "inventory-management",
+    "billing-software",
+    "offline-first",
+    "electron",
+    "pwa"
+  ],
+  "author": "Krushi Kendra Team",
+  "license": "MIT"
+}

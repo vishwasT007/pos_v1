@@ -1,0 +1,30 @@
+{
+  "name": "@krushi-kendra/billing",
+  "version": "1.0.0",
+  "description": "Billing engine for Krushi Kendra Management Software",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "puppeteer": "^21.0.0",
+    "handlebars": "^4.7.8",
+    "qrcode": "^1.5.3",
+    "jsbarcode": "^1.11.4",
+    "canvas": "^2.11.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/handlebars": "^4.1.0",
+    "@types/qrcode": "^1.5.0",
+    "@types/jsbarcode": "^1.11.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@krushi-kendra/db": "^1.0.0",
+    "@krushi-kendra/ui": "^1.0.0"
+  }
+}

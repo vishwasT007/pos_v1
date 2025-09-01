@@ -1,0 +1,30 @@
+{
+  "name": "@krushi-kendra/auth",
+  "version": "1.0.0",
+  "description": "Authentication and licensing system for Krushi Kendra Management Software",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "crypto": "^1.0.1",
+    "os": "^0.1.2",
+    "uuid": "^9.0.0",
+    "node-machine-id": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/bcryptjs": "^2.4.2",
+    "@types/jsonwebtoken": "^9.0.2",
+    "@types/uuid": "^9.0.1",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@krushi-kendra/db": "^1.0.0"
+  }
+}

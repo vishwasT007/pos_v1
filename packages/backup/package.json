@@ -1,0 +1,27 @@
+{
+  "name": "@krushi-kendra/backup",
+  "version": "1.0.0",
+  "description": "Backup and restore functionality for Krushi Kendra",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "googleapis": "^118.0.0",
+    "archiver": "^6.0.1",
+    "extract-zip": "^2.0.1",
+    "crypto-js": "^4.1.1",
+    "fs-extra": "^11.1.1"
+  },
+  "peerDependencies": {
+    "@krushi-kendra/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}
